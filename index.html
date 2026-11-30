@@ -431,7 +431,7 @@ body {
   <div class="header-inner">
     <div>
       <h1>Energy Materials and Devices</h1>
-      <p>Volume 3 (2025) — Article Index & Search</p>
+      <p>Volumes 2–4 (2024–2026) — Article Index & Search</p>
       <div style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap">
         <a href="https://www.sciopen.com/journal/3005-3315" target="_blank" style="color:#fff;font-size:0.85rem;text-decoration:none;border:1px solid rgba(255,255,255,0.5);padding:4px 12px;border-radius:4px">Home page</a>
         <a href="https://mc03.manuscriptcentral.com/emd" target="_blank" style="color:#fff;font-size:0.85rem;text-decoration:none;border:1px solid rgba(255,255,255,0.5);padding:4px 12px;border-radius:4px">Submission link</a>
@@ -532,16 +532,13 @@ function applyFilters() {
 /* ── Highlight ── */
 function highlight(text, query) {
   if (!query || !text) return esc(text || '');
-  const tokens = [...new Set(query.trim().split(/\s+/).filter(Boolean))]
-    .sort((a, b) => b.length - a.length)
-    .map(tok => tok.replace(/[.*+?^${}()|[\]\\]/g, '\$&'));
-  if (tokens.length === 0) return esc(text);
-  const combinedRe = new RegExp('(' + tokens.join('|') + ')', 'gi');
-  const parts = esc(text).split(/(<[^>]*>)/);
-  return parts.map(part => {
-    if (part.startsWith('<')) return part;
-    return part.replace(combinedRe, '<mark style="background:#fde047;padding:0 2px;border-radius:2px">$1</mark>');
-  }).join('');
+  const tokens = query.trim().split(/\s+/).filter(Boolean);
+  let result = esc(text);
+  for (const tok of tokens) {
+    const re = new RegExp('(' + tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+    result = result.replace(re, '<mark style="background:#fde047;padding:0 2px;border-radius:2px">$1</mark>');
+  }
+  return result;
 }
 
 /* ── Fuzzy Search ── */
@@ -640,6 +637,7 @@ function render() {
         </div>
         ${a.abstract ? `<div class="d-abstract"><strong>Abstract:</strong> ${highlight(a.abstract.replace(/<[^>]+>/g, ''), currentQuery)}</div>` : ''}
         <div class="d-links">
+          ${a.doi ? `<a href="https://doi.org/${a.doi}" target="_blank" onclick="event.stopPropagation()">View on SciOpen →</a>` : ''}
           ${a.pdf_url ? `<a href="${a.pdf_url}" target="_blank" onclick="event.stopPropagation()">Download PDF →</a>` : ''}
         </div>
       </div>
