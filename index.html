@@ -257,6 +257,11 @@ body {
   border-radius: 10px;
   font-size: 0.74rem;
 }
+.kw-area {
+  background: #fff3e0;
+  color: #e65100;
+  font-weight: 600;
+}
 
 /* Detail Panel */
 .detail {
@@ -447,6 +452,7 @@ body {
       <input type="text" id="searchInput" placeholder="Search by title, author, keyword...">
     </div>
     <select class="filter-select" id="yearFilter"><option value="">All Years</option></select>
+    <select class="filter-select" id="areaFilter"><option value="">All Areas</option></select>
     <select class="filter-select" id="typeFilter"><option value="">All Types</option></select>
   </div>
 </section>
@@ -470,6 +476,7 @@ let filteredArticles = [];
 
 const $search = document.getElementById('searchInput');
 const $year = document.getElementById('yearFilter');
+const $area = document.getElementById('areaFilter');
 const $type = document.getElementById('typeFilter');
 const $list = document.getElementById('articleList');
 const $stats = document.getElementById('statsRow');
@@ -497,13 +504,17 @@ async function loadData() {
 
 /* ── Filters ── */
 function fillFilters() {
-  const years = new Set(), types = new Set();
+  const years = new Set(), types = new Set(), areas = new Set();
   allArticles.forEach(a => { 
-    if (a.year) years.add(a.year); 
+    if (a.year) years.add(a.year);
+    (a.research_area||[]).forEach(x => { if (x) areas.add(x); });
     if (a.type) types.add(a.type);
   });
   [...years].sort((a,b)=>b-a).forEach(y => {
     const o = document.createElement('option'); o.value = y; o.textContent = y; $year.appendChild(o);
+  });
+  [...areas].sort().forEach(x => {
+    const o = document.createElement('option'); o.value = x; o.textContent = x; $area.appendChild(o);
   });
   [...types].sort().forEach(t => {
     const o = document.createElement('option'); o.value = t; o.textContent = t; $type.appendChild(o);
@@ -515,10 +526,11 @@ let currentQuery = '';
 function applyFilters() {
   const q = $search.value.trim();
   currentQuery = q;
-  const yv = $year.value, tv = $type.value;
+  const yv = $year.value, av = $area.value, tv = $type.value;
   filteredArticles = allArticles
     .map(a => {
       if (yv && a.year != yv) return null;
+      if (av && !(a.research_area||[]).includes(av)) return null;
       if (tv && a.type !== tv) return null;
       const score = searchScore(a, q);
       if (q && score === 0) return null;
@@ -572,6 +584,7 @@ function searchScore(a, q) {
       { v: a.title || '', w: 10 },
       { v: (a.authors||[]).map(x=>x.name).join(' ') || '', w: 5 },
       { v: (a.keywords||[]).join(' ') || '', w: 4 },
+      { v: (a.research_area||[]).join(' ') || '', w: 3 },
       { v: a.abstract || '', w: 1 },
     ];
     let best = 0;
@@ -605,6 +618,9 @@ function render() {
     });
     const shortNames = formattedAuthors.join(', ');
     const kws = (a.keywords||[]).slice(0,5).map(k => `<span class="kw">${highlight(k.replace(/<[^>]+>/g, ''), currentQuery)}</span>`).join('');
+    const areas = (a.research_area||[]).length
+      ? `<div class="card-keywords"><span style="font-size:0.78rem;color:#666;margin-right:4px;font-weight:600">Research area:</span>${(a.research_area||[]).map(x => `<span class="kw kw-area">${esc(x)}</span>`).join('')}</div>`
+      : '';
     const volIssue = (a.volume || a.issue) ? `Vol.${a.volume||'?'} Iss. ${a.issue||'?'}` : '';
 
     return `
@@ -620,6 +636,7 @@ function render() {
       </div>
       <div class="card-authors">${shortNames}</div>
       ${kws ? `<div class="card-keywords">${kws}</div>` : ''}
+      ${areas}
       ${a.doi ? `<div class="card-doi"><a href="https://doi.org/${a.doi}" target="_blank" onclick="event.stopPropagation()">https://doi.org/${esc(a.doi)}</a></div>` : ''}
       ${a.doi ? `
       <div class="card-cite" onclick="event.stopPropagation()">
@@ -809,6 +826,7 @@ function esc(s) {
 /* ── Events ── */
 $search.addEventListener('input', debounce(applyFilters, 300));
 $year.addEventListener('change', applyFilters);
+$area.addEventListener('change', applyFilters);
 $type.addEventListener('change', applyFilters);
 
 function debounce(fn, ms) {
